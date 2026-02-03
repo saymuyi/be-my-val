@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Be My Valentine, Ayooooo 💖</title>
+
+  <style>
+    body {
+      background: linear-gradient(135deg, #ffe6ee, #ffccd5);
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Floating hearts animation */
+    .heart {
+      position: absolute;
+      font-size: 30px;
+      color: #ff4d6d;
+      pointer-events: none;
+      animation: float 8s linear infinite;
+      opacity: 0;
+    }
+
+    @keyframes float {
+      0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+      10% { opacity: 0.8; }
+      90% { opacity: 0.8; }
+      100% { transform: translateY(-20vh) rotate(360deg); opacity: 0; }
+    }
+
+    .card {
+      background: white;
+      padding: 40px 30px;
+      border-radius: 25px;
+      text-align: center;
+      box-shadow: 0 15px 35px rgba(255, 77, 109, 0.2);
+      width: 340px;
+      max-width: 90vw;
+      position: relative;
+      z-index: 10;
+      overflow: hidden;
+    }
+
+    #gifContainer {
+      height: 180px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #catGif, #fireworksGif {
+      max-width: 100%;
+      max-height: 100%;
+      display: none;
+    }
+
+    #catGif {
+      display: block;
+    }
+
+    h1 {
+      color: #ff4d6d;
+      font-size: 26px;
+      margin-bottom: 20px;
+      line-height: 1.3;
+    }
+
+    #message {
+      color: #ff4d6d;
+      font-size: 18px;
+      min-height: 30px;
+      margin: 15px 0;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+
+    #message.show {
+      opacity: 1;
+    }
+
+    button {
+      padding: 14px 28px;
+      font-size: 18px;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      margin: 12px;
+      touch-action: manipulation;
+      transition: all 0.3s ease;
+    }
+
+    #yesBtn {
+      background: linear-gradient(45deg, #ff4d6d, #ff85a2);
+      color: white;
+      box-shadow: 0 5px 15px rgba(255, 77, 109, 0.4);
+    }
+
+    #noBtn {
+      background: #e0e0e0;
+      color: #555;
+    }
+
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- Audio elements -->
+  <audio id="yesSound" preload="auto">
+    <source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_0b4e8d5d1d.mp3?filename=yes-96100.mp3" type="audio/mpeg">
+  </audio>
+  <audio id="bgMusic" loop preload="auto">
+    <source src="https://cdn.pixabay.com/download/audio/2022/05/13/audio_3b7f8d5d1d.mp3?filename=romantic-piano-123456.mp3" type="audio/mpeg">
+    <!-- Fallback free romantic loop; replace if you find a better one from Pixabay/Zapsplat -->
+  </audio>
+
+  <div class="card">
+    <div id="gifContainer">
+      <img id="catGif" src="https://media.giphy.com/media/MDJ9IbxxvDUQM/giphy.gif" alt="Cute cat">
+      <img id="fireworksGif" src="https://media.giphy.com/media/26tOZ42Mg6pbTUPHW/giphy.gif" alt="Fireworks animation">
+    </div>
+    <h1 id="question">Ayooooo, will you be my Valentine? 💘</h1>
+    <p id="message"></p>
+    <button id="yesBtn">Yes 💕</button>
+    <button id="noBtn">No 😢</button>
+  </div>
+
+  <script>
+    const yesBtn = document.getElementById("yesBtn");
+    const noBtn = document.getElementById("noBtn");
+    const messageEl = document.getElementById("message");
+    const question = document.getElementById("question");
+    const catGif = document.getElementById("catGif");
+    const fireworksGif = document.getElementById("fireworksGif");
+    const canvas = document.getElementById("confettiCanvas");
+    const ctx = canvas.getContext("2d");
+    const yesSound = document.getElementById("yesSound");
+    const bgMusic = document.getElementById("bgMusic");
+
+    let yesScale = 1;
+    let noClicks = 0;
+    let confettiInterval = null;
+    let isYesClicked = false;
+
+    const messages = [
+      "Are you sure, Ayooooo? 🥺",
+      "Try again please 😌",
+      "Pretty please, Ayooooo? 🥺",
+      "Don’t break my heart 💔",
+      "This is getting suspicious 😭",
+      "Think about it again? 🌹",
+      "With a cherry on top? 🍒",
+      "You can't resist me forever! 😘",
+      "One more chance? 💕",
+      "I'll be so sad without you... 😢",
+      "C'mon, it'll be amazing! 🎉",
+      "You're my favorite person! ⭐",
+      "Let's make cute memories? 📸",
+      "Pwease, Ayooooo? 🐾"
+    ];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    let particles = [];
+
+    function createParticles() {
+      const colors = ["#ff4d6d", "#ff85a2", "#ff99c8", "#a9def9", "#fcf6bd", "#d0f4de", "#ffd166"];
+      const count = 80;
+
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 5 + 3;
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height * 0.4,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 8,
+          radius: Math.random() * 5 + 2,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life: 120 + Math.random() * 80,
+          gravity: 0.08,
+          alpha: 1
+        });
+      }
+    }
+
+    function animateConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach((p, i) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.gravity;
+        p.life--;
+        p.alpha = p.life / 150;
+
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          return;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+        ctx.restore();
+      });
+
+      if (isYesClicked) requestAnimationFrame(animateConfetti);
+    }
+
+    function startNonstopFireworks() {
+      if (confettiInterval) return;
+      confettiInterval = setInterval(createParticles, 1200 + Math.random() * 800);
+      animateConfetti();
+    }
+
+    // Floating hearts
+    function createHeart() {
+      const heart = document.createElement("div");
+      heart.className = "heart";
+      heart.innerHTML = "💖";
+      heart.style.left = Math.random() * 100 + "vw";
+      heart.style.animationDuration = (6 + Math.random() * 6) + "s";
+      heart.style.animationDelay = Math.random() * 3 + "s";
+      document.body.appendChild(heart);
+
+      setTimeout(() => heart.remove(), 15000);
+    }
+
+    // Start subtle hearts, increase on Yes
+    setInterval(createHeart, 1500); // Every 1.5s
+
+    noBtn.addEventListener("click", () => {
+      yesScale += 0.18;
+      yesBtn.style.transform = `scale(${yesScale})`;
+
+      const randomMsg = messages[Math.floor(Math.random() * messages.length)];
+      messageEl.textContent = randomMsg;
+      messageEl.classList.add("show");
+
+      const cardRect = document.querySelector(".card").getBoundingClientRect();
+      const btnRect = noBtn.getBoundingClientRect();
+      const maxX = cardRect.width - btnRect.width - 30;
+      const maxY = cardRect.height - btnRect.height - 30;
+      const randomX = Math.random() * maxX + 15;
+      const randomY = Math.random() * maxY + 15;
+
+      noBtn.style.position = "absolute";
+      noBtn.style.left = `${randomX}px`;
+      noBtn.style.top = `${randomY}px`;
+
+      noClicks++;
+
+      if (noClicks > 12) {
+        noBtn.style.display = "none";
+        messageEl.textContent = "Okay okay... just say Yes, Ayooooo! 😅💖";
+      }
+    });
+
+    yesBtn.addEventListener("click", () => {
+      question.textContent = `Yayyyy Ayooooo! You're my Valentine! 💖🎆`;
+      messageEl.textContent = "I knew you'd say yes! 😍💕";
+
+      noBtn.style.display = "none";
+      yesBtn.style.transform = "scale(1.3)";
+
+      catGif.style.display = "none";
+      fireworksGif.style.display = "block";
+
+      // Sounds
+      yesSound.currentTime = 0;
+      yesSound.play().catch(() => {}); // Play happy chime
+      bgMusic.volume = 0.3; // Quiet background
+      bgMusic.play().catch(() => {}); // Romantic loop
+
+      // More hearts!
+      setInterval(createHeart, 400); // Faster hearts after Yes
+
+      isYesClicked = true;
+      startNonstopFireworks();
+    });
+  </script>
+
+</body>
+</html>
